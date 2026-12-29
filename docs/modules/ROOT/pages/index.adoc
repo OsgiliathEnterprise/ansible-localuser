@@ -1,0 +1,43 @@
+= Bootstrap Local User (`tcharl.ansible_localuser`)
+:description: Declarative local UNIX groups, break-glass bootstrap administrator accounts with SSH keys, and system service accounts on Osgiliath hosts.
+:keywords: ansible local user, emergency bootstrap admin, ssh authorized keys before fail2ban, tcharl.ansible_localuser
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **Runs immediately before `fail2ban` (`1.2` → `1.3`):** Installs the local administrator's `authorized_keys` and `wheel` membership *before* `tcharl.fail2ban` sets `PasswordAuthentication no`, preventing accidental operator lockout.
+* **Survives FreeIPA outages (chicken-and-egg resilience):** Because the FreeIPA `idm` server itself runs *as a guest VM on `host`*, the bare-metal hypervisor always retains a local `/etc/passwd` emergency account (`wheel`, `docker`, `libvirt`) when `idm` is stopped or rebuilding.
+* Rationale: xref:why/explanation/emergency-admin-before-lockdown.adoc[Break-Glass Admin Before SSH Lockdown].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.ansible_localuser local groups, admin users, and system accounts pipeline]
+
+`tcharl.ansible_localuser` wraps `robertdebock.users` under collision-free variable names (`local_users_group_list`, `local_users_user_list`), filters out FreeIPA-flagged entries (`[?!freeipa]`), and manages `/sbin/nologin` daemon accounts via `local_systemusers_user_list`. See xref:what/explanation/local-and-system-users-architecture.adoc[Local Groups, Users & System Accounts Architecture].
+
+== How — Quick Usage & Configuration
+
+[source,yaml]
+----
+local_users_group_list:
+  - name: <local-user>
+  - name: libvirt
+  - name: docker
+
+local_users_user_list:
+  - name: <local-user>
+    group: <local-user>
+    groups:
+      - wheel
+      - docker
+      - libvirt
+    cron_allow: true
+    authorized_keys:
+      - "ssh-ed25519 AAAA... <local-user>@workstation"
+----
+
+* Step-by-step recipe: xref:how/how-to/configure-bootstrap-users-admin.adoc[Configure bootstrap users and SSH keys]
+* Variables: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]

@@ -1,0 +1,18 @@
+= Table of Contents — Bootstrap Local User
+:description: Complete Diataxis index for the tcharl.ansible_localuser Antora documentation fragment.
+
+[.lead]
+Browse all documentation articles for `tcharl.ansible_localuser` organized by **Why**, **What**, and **How**.
+
+== Why — Value & Rationale
+
+* **Explanation:** xref:why/explanation/emergency-admin-before-lockdown.adoc[Break-Glass Admin Before SSH Lockdown]
+
+== What — Architecture
+
+* **Explanation:** xref:what/explanation/local-and-system-users-architecture.adoc[Local Groups, Users & System Accounts Architecture]
+
+== How — Operations & Reference
+
+* **How-To Guide:** xref:how/how-to/configure-bootstrap-users-admin.adoc[Configure Bootstrap Users & SSH Keys]
+* **Reference:** xref:how/reference/role-variables.adoc[Role Variables Reference]

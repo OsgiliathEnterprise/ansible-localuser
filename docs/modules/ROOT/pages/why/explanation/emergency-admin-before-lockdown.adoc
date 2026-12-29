@@ -1,0 +1,27 @@
+= Break-Glass Admin Before SSH Lockdown
+:description: Why tcharl.ansible_localuser provisions the emergency local admin with wheel, docker, and libvirt privileges before fail2ban locks down SSH.
+:keywords: break glass local user, ssh lockout prevention, freeipa hypervisor chicken and egg, tcharl.ansible_localuser
+
+[.lead]
+In Osgiliath's two-phase deployment, day-to-day fleet identities live in FreeIPA (`tcharl.ansible_users` in Phase 2). Yet the bare-metal hypervisor (`hostmachines`) still requires a dedicated local bootstrap administrator provisioned at Step `1.2` of `osgiliath-provision.yml`.
+
+== Solving Two Structural Dependencies
+
+=== 1. Ordering Before `tcharl.fail2ban` (`1.2` → `1.3`)
+
+In the `Configure and secure host` play of `osgiliath-provision.yml`, three roles execute strictly in sequence on `hostmachines`:
+
+1. **`tcharl.ansible_localuser` (`1.2`)** — Creates `<local-user>`, grants `wheel`, `docker`, and `libvirt` supplementary groups, and writes `~/.ssh/authorized_keys`.
+2. **xref:fail2ban::index.adoc[`tcharl.fail2ban`] (`1.3`)** — Disables `PasswordAuthentication` and `ChallengeResponseAuthentication` in `sshd_config` and activates brute-force jails.
+3. **xref:routing::index.adoc[`tcharl.ansible_routing`] (`1.4`)** — Opens `firewalld` zones and host bridge forwarding.
+
+Running `tcharl.ansible_localuser` first guarantees that key-based SSH authentication is verified and persisted on disk *before* password logins are shut off, eliminating the risk of locking the operator out of a freshly installed bare-metal server.
+
+=== 2. Hypervisor Break-Glass Independence from FreeIPA
+
+In the Osgiliath reference topology, the FreeIPA Identity Manager (`idm.internal.osgiliath.net`) runs **as a libvirt guest VM inside `host`**.
+
+* During Phase 1 (`osgiliath-provision.yml`), `idm` does not exist yet — `host` cannot authenticate via SSSD/Kerberos.
+* During maintenance, power recovery, or VM snapshots when `idm` is down, an operator must still be able to SSH into `host`, run `sudo virsh start idm.internal.osgiliath.net`, or inspect Docker containers (`docker ps`).
+
+Granting `<local-user>` membership in `wheel`, `docker`, and `libvirt` in `/etc/passwd` and `/etc/group` gives the hypervisor a self-contained break-glass recovery path without competing with FreeIPA realm users.

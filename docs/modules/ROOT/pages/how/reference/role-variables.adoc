@@ -1,0 +1,27 @@
+= Role Variables Reference (`tcharl.ansible_localuser`)
+:description: Default configuration variables for tcharl.ansible_localuser extracted from defaults/main.yml and inventory user/group list schemas.
+
+[.lead]
+Top-level default variables defined in `ansible/roles/tcharl.ansible_localuser/defaults/main.yml`, alongside the `local_users_group_list`, `local_users_user_list`, and `local_systemusers_user_list` lists supplied via inventory `group_vars`.
+
+// BEGIN AUTO-GENERATED: variables:tcharl.ansible_localuser -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`system_user_default_create_home` |`no` |defaults file for hostusers
+|`system_user_default_home` |`"/"` |-
+|`standalone_role` |`True` |-
+|===
+// END AUTO-GENERATED
+
+== Inventory List Variables
+
+[cols="2,1,4",options="header"]
+|===
+|Variable |Type |Description
+
+|`local_users_group_list` |List of dicts |UNIX groups forwarded to `robertdebock.users` as `users_groups` (filtered by `[?!freeipa]`). Each entry accepts `name`, optional `gid`, and `system`.
+|`local_users_user_list` |List of dicts |Interactive local users forwarded to `robertdebock.users` as `users` (filtered by `[?!freeipa]`). Supports `name`, `group`, `groups`, `authorized_keys`, `cron_allow`, `shell`, and `uid`.
+|`local_systemusers_user_list` |List of dicts |Non-interactive UNIX daemon accounts managed with `system: yes` and `shell: /sbin/nologin`. Supports `name`, `state`, `group`, `groups`, `uid`, `comment`, `create_home`, and `home`.
+|===

@@ -1,0 +1,11 @@
+name: localuser
+title: Bootstrap Local User
+version: ~
+nav:
+  - modules/ROOT/nav.adoc
+asciidoc:
+  attributes:
+    page-story-phase: provision
+    page-story-order: '11'
+    page-story-step: '1.2'
+    page-role-name: tcharl.ansible_localuser

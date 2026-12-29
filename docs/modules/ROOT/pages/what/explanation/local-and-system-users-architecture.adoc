@@ -1,0 +1,20 @@
+= Local Groups, Users & System Accounts Architecture
+:description: How tcharl.ansible_localuser wraps robertdebock.users without namespace collisions and provisions /sbin/nologin system accounts.
+:keywords: robertdebock.users wrapper, local_users_user_list, local_systemusers_user_list, tcharl.ansible_localuser architecture
+
+[.lead]
+`tcharl.ansible_localuser` wraps `robertdebock.users` under isolated variable namespaces so local `/etc/passwd` bootstrap accounts and Phase-2 FreeIPA directory accounts (`tcharl.ansible_users`) never collide in merged Ansible `group_vars`.
+
+image::architecture.svg[tcharl.ansible_localuser execution pipeline]
+
+== Execution Stages
+
+1. **Isolated variable lists & FreeIPA guard (`tasks/local-groups.yml`, `tasks/local-users.yml`):**
+   * Upstream `robertdebock.users` consumes generic `users_groups` and `users` lists. To prevent inventory collisions across plays, `tcharl.ansible_localuser` exposes `local_users_group_list` and `local_users_user_list`.
+   * Both lists pass through `json_query("[?!freeipa]")` before forwarding to `robertdebock.users`, ensuring any entry marked `freeipa: true` is ignored by local `/etc/passwd` tasks.
+   * Pre-creating `libvirt` and `docker` in `local_users_group_list` allows `<local-user>` to join those groups at Step `1.2` even before libvirt (`1.5`) and Docker (`1.7`) packages are installed.
+2. **Non-interactive system service accounts (`tasks/system-users.yml`):**
+   * Loops over `local_systemusers_user_list` using `ansible.builtin.user` with `system: yes` and `shell: /sbin/nologin`.
+   * Defaults to `create_home: no` (`system_user_default_create_home`) and `home: "/"` (`system_user_default_home`) so daemon accounts (such as `libvirt`) carry minimal surface area unless overridden per entry.
+3. **Internal composition by downstream roles:**
+   * Downstream roles such as xref:virtualization::index.adoc[`tcharl.ansible_virtualization`] invoke `tcharl.ansible_localuser` via `include_role` to ensure the `libvirt` group exists cleanly on standalone hosts.

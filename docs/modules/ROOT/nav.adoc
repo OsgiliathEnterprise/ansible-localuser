@@ -1,0 +1,9 @@
+* xref:index.adoc[Overview (Why · What · How)]
+* xref:toc.adoc[Table of Contents]
+* Why
+** xref:why/explanation/emergency-admin-before-lockdown.adoc[Break-Glass Admin Before SSH Lockdown]
+* What
+** xref:what/explanation/local-and-system-users-architecture.adoc[Local Groups, Users & System Accounts Architecture]
+* How
+** xref:how/how-to/configure-bootstrap-users-admin.adoc[Configure Bootstrap Users & SSH Keys]
+** xref:how/reference/role-variables.adoc[Role Variables Reference]

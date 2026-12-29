@@ -1,0 +1,83 @@
+= Configure Bootstrap Users & SSH Keys
+:page-persona: admin
+:description: How to declare local UNIX groups, the emergency bootstrap administrator with SSH keys, and system service accounts using tcharl.ansible_localuser.
+:keywords: configure local user ansible, bootstrap ssh authorized_keys, wheel docker libvirt groups, tcharl.ansible_localuser
+
+[.lead]
+This operator guide shows how to declare local groups, a break-glass bootstrap administrator account with SSH public keys, and non-interactive system service users on `hostmachines` using `tcharl.ansible_localuser`.
+
+== Prerequisites
+
+* An Ed25519 or RSA SSH key pair generated on your operator workstation (for example `~/.ssh/id_osgiliath` and `~/.ssh/id_osgiliath.pub`).
+* Edit access to `ansible/inventories/provision-vms/group_vars/hostmachines/vars.yml` (and `vmhost/vars.yml` for hypervisor system accounts).
+
+== Steps
+
+=== 1. Declare Local Groups and Bootstrap Admin in `group_vars`
+
+Edit `ansible/inventories/provision-vms/group_vars/hostmachines/vars.yml` to define `local_users_group_list` and `local_users_user_list`:
+
+[source,yaml]
+----
+local_users_group_list:
+  - name: <local-user>
+  - name: libvirt
+  - name: docker
+
+local_users_user_list:
+  - name: <local-user>
+    group: <local-user>
+    groups:
+      - wheel
+      - docker
+      - libvirt
+    cron_allow: true
+    authorized_keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... <local-user>@workstation"
+----
+
+=== 2. (Optional) Declare Non-Interactive System Users
+
+To provision daemon accounts with `/sbin/nologin`, add `local_systemusers_user_list` in the target group's `vars.yml`:
+
+[source,yaml]
+----
+local_systemusers_user_list:
+  - name: libvirt
+    group: libvirt
+    groups:
+      - wheel
+    create_home: false
+    home: "/"
+----
+
+=== 3. Reference `<local-user>` in the Phase-1 Inventory
+
+Ensure `ansible/inventories/provision-vms/hosts` connects with your bootstrap account and key:
+
+[source,ini]
+----
+[osgiliath]
+host.internal.osgiliath.net ansible_ssh_user=<local-user> ansible_ssh_private_key_file=~/.ssh/id_osgiliath
+----
+
+=== 4. Apply the Bootstrap User Configuration
+
+Run the Phase-1 provisioning playbook from `ansible/`:
+
+[source,bash]
+----
+ansible-playbook -i inventories/provision-vms osgiliath-provision.yml --vault-password-file .vault_pass.txt -K
+----
+
+== Verification
+
+Verify group memberships, system user shell restrictions, and key-based SSH login on the target host:
+
+[source,bash]
+----
+ssh -i ~/.ssh/id_osgiliath <local-user>@host.internal.osgiliath.net "id && getent passwd libvirt"
+----
+
+* `id` lists `wheel`, `docker`, and `libvirt` in `groups=`.
+* `getent passwd libvirt` shows `/sbin/nologin` as the login shell.

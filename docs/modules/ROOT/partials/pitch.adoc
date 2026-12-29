@@ -1,0 +1,1 @@
+**Provisions the local bootstrap administrator (`wheel`, `docker`, `libvirt`) with SSH authorized keys and non-interactive system service accounts on `hostmachines` (`tcharl.ansible_localuser`)** at Step `1.2` *before* `fail2ban` disables SSH password authentication — guaranteeing break-glass hypervisor access even when FreeIPA is offline.
